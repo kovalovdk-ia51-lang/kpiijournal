@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Кабінет Студента | KPI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; transition: background-color 0.3s; background-color: var(--bs-body-bg); padding-top: 70px; }
+        .top-navbar { background-color: #0d5ca3; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .avatar-preview { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #0d5ca3; }
+        .news-item { border-left: 4px solid #1e88e5; padding-left: 15px; margin-bottom: 20px; }
+
+        /* --- ЖИВА БІЧНА ПАНЕЛЬ --- */
+        .sidebar-link {
+            color: var(--bs-body-color); text-decoration: none; display: flex; align-items: center;
+            padding: 12px 15px; border-radius: 10px; font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); cursor: pointer; position: relative;
+        }
+        .sidebar-link .menu-icon { display: inline-block; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        /* Активна вкладка (3D ефект) */
+        .sidebar-item-active {
+            background: linear-gradient(135deg, #1565C0, #1e88e5); color: white !important; font-weight: 600;
+            box-shadow: 0 4px 15px rgba(21, 101, 192, 0.35); transform: translateY(-2px);
+        }
+        .sidebar-item-active .menu-icon { transform: scale(1.1); }
+
+        /* Ефект при наведенні (Hover) */
+        .sidebar-link:hover:not(.sidebar-item-active) { background-color: var(--bs-tertiary-bg); color: #1565C0; padding-left: 20px; }
+        .sidebar-link:hover .menu-icon { transform: scale(1.25) rotate(-10deg); } /* Іконка підстрибує */
+
+        /* Пульсуючий бейдж сповіщень */
+        .pulse-badge { position: absolute; right: 15px; font-size: 0.7rem; animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+        /* ------------------------- */
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .table-responsive { border-radius: 8px; border: 1px solid var(--bs-border-color); }
+        .table { margin-bottom: 0; }
+        .table th, .table td { white-space: nowrap; vertical-align: middle; }
+
+        .table-responsive::-webkit-scrollbar { height: 6px; }
+        .table-responsive::-webkit-scrollbar-thumb { background-color: #adb5bd; border-radius: 10px; }
+        [data-bs-theme="dark"] .table-responsive::-webkit-scrollbar-thumb { background-color: #495057; }
+    </style>
+</head>
+<body class="bg-body-secondary">
+
+<nav class="navbar navbar-dark top-navbar fixed-top py-2">
+    <div class="container-fluid px-3 px-md-4">
+        <div class="d-flex align-items-center">
+            <button class="navbar-toggler d-md-none me-2 border-0 shadow-none px-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <span class="navbar-brand mb-0 h5 fw-bold d-none d-sm-block">🎓 Електронний Кампус ФІОТ</span>
+            <span class="navbar-brand mb-0 h6 fw-bold d-block d-sm-none text-truncate">🎓 Кампус ФІОТ</span>
+        </div>
+        <a href="/login" class="btn btn-outline-light btn-sm px-3 rounded-pill">Вийти</a>
+    </div>
+</nav>
+
+<div class="container-fluid px-2 px-md-4 mt-3 mt-md-4">
+    <div class="row g-3 g-md-4">
+
+        <div class="col-md-4 col-lg-3">
+            <div class="offcanvas-md offcanvas-start" tabindex="-1" id="sidebarMenu">
+                <div class="offcanvas-header border-bottom d-md-none bg-body">
+                    <h5 class="offcanvas-title fw-bold">Меню Студента</h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas"></button>
+                </div>
+                <div class="offcanvas-body p-0">
+                    <div class="card border-0 shadow-sm p-2 p-md-3 w-100 rounded-0 rounded-md-3">
+                        <a id="menu-main" class="sidebar-link sidebar-item-active mb-1" onclick="switchTab('main')"><span class="me-2 fs-5 menu-icon">🏠</span> Головна</a>
+                        <a id="menu-profile" class="sidebar-link mb-1" onclick="switchTab('profile')"><span class="me-2 fs-5 menu-icon">👤</span> Профіль</a>
+                        <a id="menu-settings" class="sidebar-link mb-1" onclick="switchTab('settings')"><span class="me-2 fs-5 menu-icon">⚙️</span> Налаштування</a>
+                        <hr class="text-secondary opacity-25">
+                        <a id="menu-grades" class="sidebar-link mb-1" onclick="switchTab('grades')">
+                            <span class="me-2 fs-5 menu-icon">✔️</span> Поточний контроль
+                            <span class="badge bg-danger rounded-pill pulse-badge">Оновлено</span>
+                        </a>
+                        <a id="menu-calendar" class="sidebar-link mb-1" onclick="switchTab('calendar')"><span class="me-2 fs-5 menu-icon">📅</span> Результати КК</a>
+                        <a id="menu-semester" class="sidebar-link mb-1" onclick="switchTab('semester')"><span class="me-2 fs-5 menu-icon">🎓</span> Семестровий контроль</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 col-lg-9 mb-5">
+            <div id="tab-main" class="card border-0 shadow-sm p-3 p-md-4 tab-content active">
+                <h3 class="fw-bold mb-2 fs-4 fs-md-3">Вітаємо, <span th:text="${student.fullName}">Студент</span>! 👋</h3>
+                <p class="text-muted small md-normal">Це ваш персональний навчальний дашборд.</p>
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-6"><div class="p-3 bg-info bg-opacity-10 rounded-3 border border-info h-100"><h6 class="fw-bold text-info mb-1 small text-uppercase">Поточний тиждень</h6><h4 class="mb-0 fs-5">Тиждень 12 (Чисельник)</h4></div></div>
+                    <div class="col-12 col-sm-6"><div class="p-3 bg-success bg-opacity-10 rounded-3 border border-success h-100"><h6 class="fw-bold text-success mb-1 small text-uppercase">Стан успішності</h6><h4 class="mb-0 fs-5">Без заборгованостей</h4></div></div>
+                </div>
+                <h5 class="fw-bold mb-3 fs-6">📌 Останні оголошення:</h5>
+                <div class="news-item"><div class="fw-bold small md-normal">Вибір дисциплін на наступний семестр</div><div class="small text-muted mb-1" style="font-size: 12px;">15 травня 2026</div><div class="small">Відкрито реєстрацію на вибіркові дисципліни. Зробіть вибір до кінця місяця.</div></div>
+            </div>
+
+            <div id="tab-profile" class="card border-0 shadow-sm p-3 p-md-4 tab-content">
+                <div class="d-flex flex-column flex-sm-row align-items-center text-center text-sm-start mb-4">
+                    <img th:src="${student.avatarUrl} ?: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'" class="avatar-preview mb-3 mb-sm-0 me-sm-4" alt="Аватар">
+                    <div>
+                        <h2 class="fw-bold mb-1 fs-4" th:text="${student.fullName}">ПІБ</h2>
+                        <p class="text-muted mb-2 small">Студент 1-го курсу кафедри ОТ, ФІОТ</p>
+                        <span class="badge bg-success px-3 py-2 rounded-pill">Група ІА-51</span>
+                    </div>
+                </div>
+                <hr class="text-secondary opacity-25">
+                <form th:action="@{/student/upload-avatar}" method="POST" enctype="multipart/form-data" class="p-3 bg-body-tertiary rounded-3">
+                    <input type="hidden" name="studentId" th:value="${student.id}">
+                    <label class="form-label small fw-bold">Оновити фото профілю:</label>
+                    <div class="input-group input-group-sm mb-0">
+                        <input type="file" name="avatarFile" class="form-control" accept="image/*" required>
+                        <button class="btn btn-primary px-3" type="submit" style="background-color: #0d5ca3;">Завантажити</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="tab-settings" class="card border-0 shadow-sm p-3 p-md-4 tab-content">
+                <h4 class="fw-bold mb-4 fs-5">⚙️ Налаштування системи</h4>
+                <div class="p-3 bg-body-tertiary rounded-3 mb-4 d-flex justify-content-between align-items-center">
+                    <div><span class="fw-semibold d-block">Темна тема</span></div>
+                    <div class="form-check form-switch fs-4 m-0"><input class="form-check-input" type="checkbox" id="themeSwitch" onchange="toggleTheme()" style="cursor:pointer;"></div>
+                </div>
+            </div>
+
+            <div id="tab-grades" class="card border-0 shadow-sm p-3 p-md-4 tab-content">
+                <h4 class="fw-bold mb-3 fs-5">📈 Поточний контроль успішності</h4>
+                <div class="table-responsive shadow-sm">
+                    <table class="table table-hover table-bordered m-0">
+                        <thead class="table-secondary">
+                        <tr><th>Дисципліна</th><th class="text-center">Тип</th><th class="text-center">Бал</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr><td>Основи програмування (Java, C)</td><td class="text-center">Іспит</td><td class="text-center fw-bold text-success fs-6" th:text="(${student.gradeProgramming} ?: '0') + ' / 100'">0 / 100</td></tr>
+                        <tr><td>Теорія алгоритмів</td><td class="text-center">Іспит</td><td class="text-center fw-bold text-success fs-6" th:text="(${student.gradeAlgorithms} ?: '0') + ' / 100'">0 / 100</td></tr>
+                        <tr><td>Чисельні методи</td><td class="text-center">Іспит</td><td class="text-center fw-bold text-success fs-6">92 / 100</td></tr>
+                        <tr><td>Вища математика</td><td class="text-center">Залік</td><td class="text-center fw-bold text-warning fs-6">88 / 100</td></tr>
+                        <tr><td>Фізика</td><td class="text-center">Залік</td><td class="text-center fw-bold text-success fs-6">90 / 100</td></tr>
+                        <tr><td>Українська мова</td><td class="text-center">Залік</td><td class="text-center fw-bold text-success fs-6">94 / 100</td></tr>
+                        <tr><td>Англійська мова</td><td class="text-center">Залік</td><td class="text-center fw-bold text-success fs-6">96 / 100</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-calendar" class="card border-0 shadow-sm p-3 p-md-4 tab-content">
+                <h4 class="fw-bold mb-3 fs-5">📅 Календарний контроль</h4>
+                <div class="table-responsive shadow-sm">
+                    <table class="table table-hover table-bordered m-0 text-center">
+                        <thead class="table-secondary">
+                        <tr><th class="text-start">Дисципліна</th><th>Атестація №1</th><th>Атестація №2</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr><td class="text-start fw-semibold">Основи програмування</td>
+                            <td><span th:if="${student.attestation1 == 'Атестовано'}" class="badge bg-success">Атестовано</span><span th:if="${student.attestation1 == 'Не атестовано'}" class="badge bg-danger">Не атестовано</span><span th:if="${student.attestation1 == null || student.attestation1 == ''}" class="badge bg-secondary">Очікується</span></td>
+                            <td><span th:if="${student.attestation2 == 'Атестовано'}" class="badge bg-success">Атестовано</span><span th:if="${student.attestation2 == 'Не атестовано'}" class="badge bg-danger">Не атестовано</span><span th:if="${student.attestation2 == null || student.attestation2 == ''}" class="badge bg-secondary">Очікується</span></td>
+                        </tr>
+                        <tr><td class="text-start fw-semibold">Теорія алгоритмів</td><td><span class="badge bg-success">Атестовано</span></td><td><span class="badge bg-success">Атестовано</span></td></tr>
+                        <tr><td class="text-start fw-semibold">Чисельні методи</td><td><span class="badge bg-success">Атестовано</span></td><td><span class="badge bg-success">Атестовано</span></td></tr>
+                        <tr><td class="text-start fw-semibold">Вища математика</td><td><span class="badge bg-success">Атестовано</span></td><td><span class="badge bg-success">Атестовано</span></td></tr>
+                        <tr><td class="text-start fw-semibold">Фізика</td><td><span class="badge bg-success">Атестовано</span></td><td><span class="badge bg-secondary">Очікується</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="tab-semester" class="card border-0 shadow-sm p-3 p-md-4 tab-content">
+                <h4 class="fw-bold mb-3 fs-5">🎓 Семестровий контроль</h4>
+                <div class="table-responsive shadow-sm">
+                    <table class="table table-hover table-bordered m-0 text-center">
+                        <thead class="table-secondary">
+                        <tr><th class="text-start">Дисципліна</th><th>Сума балів</th><th>Оцінка ECTS</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr><td class="text-start fw-semibold">Основи програмування</td><td class="fw-bold" th:text="${student.semesterProgramming} ?: 'Очікується'">Очікується</td><td class="fw-bold text-success">A (Відмінно)</td></tr>
+                        <tr><td class="text-start fw-semibold">Теорія алгоритмів</td><td class="fw-bold" th:text="${student.semesterAlgorithms} ?: 'Очікується'">Очікується</td><td class="fw-bold text-success">A (Відмінно)</td></tr>
+                        <tr><td class="text-start fw-semibold">Чисельні методи</td><td class="fw-bold">92</td><td class="fw-bold text-success">A (Відмінно)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('sidebar-item-active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        document.getElementById('menu-' + tabName).classList.add('sidebar-item-active');
+
+        if (window.innerWidth < 768) {
+            const offcanvasEl = document.getElementById('sidebarMenu');
+            const offcanvas = bootstrap.Offcanvas.getInstance(offcanvasEl);
+            if (offcanvas) offcanvas.hide();
+        }
+    }
+    function toggleTheme() {
+        const html = document.documentElement;
+        const newTheme = html.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem('kpi-theme', newTheme);
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem('kpi-theme') === 'dark') {
+            document.documentElement.setAttribute('data-bs-theme', 'dark');
+            document.getElementById('themeSwitch').checked = true;
+        }
+    });
+</script>
+</body>
+</html>
